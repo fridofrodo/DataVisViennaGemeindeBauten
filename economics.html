@@ -23,6 +23,12 @@
     --loss: #ec4647;      /* diverging pole: losses */
     --gain: #257de0;      /* diverging pole: surpluses */
     --muted: #9a9a9a;     /* de-emphasis */
+    --era-0: #803200;     /* map: built before 1919 (oldest, darkest) */
+    --era-1: #ab4400;
+    --era-2: #d95800;
+    --era-3: #f27636;
+    --era-4: #fc9b6f;     /* map: 1980-2003 (newest, lightest) */
+    --era-5: #b3b3b3;     /* map: year unknown */
   }
   @media (prefers-color-scheme: dark) {
     :root:where(:not([data-theme="light"])) .viz-root {
@@ -42,6 +48,12 @@
       --loss: #eb6263;
       --gain: #338ced;
       --muted: #6f6f6f;
+      --era-0: #ffc4a9;
+      --era-1: #fc9b6f;
+      --era-2: #ee7233;
+      --era-3: #cb5a1a;
+      --era-4: #9d4616;
+      --era-5: #5e5e5e;
     }
   }
   :root[data-theme="dark"] .viz-root {
@@ -61,6 +73,12 @@
     --loss: #eb6263;
     --gain: #338ced;
     --muted: #6f6f6f;
+    --era-0: #ffc4a9;
+    --era-1: #fc9b6f;
+    --era-2: #ee7233;
+    --era-3: #cb5a1a;
+    --era-4: #9d4616;
+    --era-5: #5e5e5e;
   }
 
   html, body { margin: 0; padding: 0; }
@@ -163,6 +181,40 @@
   .method li { margin-bottom: 6px; }
   footer { margin-top: 48px; font-size: 13px; color: var(--ink-2); }
 
+  /* map */
+  .map-fig .fig-head { flex-wrap: wrap; }
+  .map-pick { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-2); }
+  select {
+    font: inherit; font-size: 13px; color: var(--ink); background: var(--surface);
+    border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px;
+  }
+  select:focus-visible { outline: 2px solid var(--debt); outline-offset: 2px; }
+  .era-toggles { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 8px; }
+  .era-toggles button { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); }
+  .era-toggles button[aria-pressed="false"] { color: var(--ink-2); text-decoration: line-through; }
+  .era-toggles button[aria-pressed="false"] .key-rect { opacity: .25; }
+  .map-stats { margin: 0 0 10px; font-size: 14px; color: var(--ink-2); min-height: 21px; }
+  .map-stats strong { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .map-stats button { font-size: 14px; padding: 0 6px; color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
+  .map { height: 600px; border-radius: 8px; overflow: hidden; border: 1px solid var(--border); background: var(--page); }
+  .map-msg { margin: 0; padding: 24px; color: var(--ink-2); font-size: 14px; }
+  .viz-root .leaflet-container { font: inherit; font-size: 13px; background: var(--page); }
+  .viz-root .leaflet-container a { color: inherit; }
+  .viz-root .leaflet-container .leaflet-bar { border: 1px solid var(--border); box-shadow: 0 1px 4px rgba(0, 0, 0, .12); }
+  .viz-root .leaflet-container .leaflet-bar a { background: var(--surface); color: var(--ink); border-bottom-color: var(--border); }
+  .viz-root .leaflet-container .leaflet-bar a:hover, .viz-root .leaflet-container .leaflet-bar a:focus { background: var(--page); }
+  .viz-root .leaflet-container .leaflet-control-attribution { background: var(--surface); color: var(--ink-2); opacity: .9; }
+  .viz-root .leaflet-popup-content-wrapper, .viz-root .leaflet-popup-tip {
+    background: var(--surface); color: var(--ink); box-shadow: 0 6px 24px rgba(0, 0, 0, .18);
+  }
+  .viz-root .leaflet-popup-content { margin: 12px 30px 12px 14px; font-size: 13.5px; line-height: 1.45; }
+  .viz-root .leaflet-container a.leaflet-popup-close-button { color: var(--ink-2); }
+  .pop-title { font-size: 15px; font-weight: 600; margin-bottom: 2px; }
+  .pop-sub { color: var(--ink-2); }
+  .pop-row { margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .pop-row + .pop-row { margin-top: 0; }
+  .pop a { display: inline-block; margin-top: 8px; text-decoration: underline; }
+
   @media (max-width: 860px) {
     .hero { grid-template-columns: 1fr; }
     .grid.two { grid-template-columns: 1fr; }
@@ -172,6 +224,7 @@
     .wrap { padding: 0 14px 48px; }
     .hero-figure { font-size: 48px; }
     .fig { padding: 14px 12px 12px; }
+    .map { height: 440px; }
   }
 </style>
 </head>
@@ -237,6 +290,26 @@
     <div class="grid"><div data-fig="district"></div></div>
   </section>
 
+  <section class="chapter" id="explore">
+    <h2>5 · Every Gemeindebau on the map</h2>
+    <div class="text">
+      <p>The city's open-data layer draws the <span id="t-estates3">1,657</span> estates as <span id="t-parts">1,776</span> building outlines. Each outline is coloured by the year that part was built. Hover over a building for its name and size, and click it for Wiener Wohnen's fact sheet. Pick a district below, or click one in the chart above, to zoom in.</p>
+    </div>
+    <figure class="card fig map-fig" id="fig-map">
+      <div class="fig-head">
+        <div>
+          <h3>Gemeindebauten by year of construction</h3>
+          <p class="sub">Building outlines from the city's open-data layer, up to 2003</p>
+        </div>
+        <label class="map-pick">District <select id="map-district"><option value="0">All of Vienna</option></select></label>
+      </div>
+      <div class="era-toggles" id="map-eras" role="group" aria-label="Show or hide buildings by year of construction"></div>
+      <p class="map-stats" id="map-stats" aria-live="polite"></p>
+      <div class="map" id="map" role="region" aria-label="Map of the Gemeindebauten in Vienna"><p class="map-msg">The map loads when you scroll here.</p></div>
+      <p class="fig-note">Click the map once to zoom with the scroll wheel. Outlines simplified to about 1 m; see “How this was made”.</p>
+    </figure>
+  </section>
+
   <section class="chapter" id="method">
     <h2>How this was made</h2>
     <ul class="method">
@@ -246,6 +319,7 @@
       <li><strong>Spending on the buildings</strong> = running building maintenance (<em>laufende Gebäudeinstandhaltung und sonstige Instandhaltung</em>) + vacant-flat refurbishment (<em>Leerwohnungsinstandhaltung</em>) + payments for capital investment (<em>Auszahlungen für Anlagenzugang</em>). From 2024 maintenance also contains €42.5M of costs of the subsidiary Wiener Wohnen Kundenservice GmbH, which were booked elsewhere before (€36.0M in 2023). Part of the jump in 2024 is therefore an accounting change.</li>
       <li><strong>Per flat</strong> figures divide by all flats Wiener Wohnen manages (221,696 at the end of 2025). Revenue also includes shops and garages, so these are averages, not a typical tenant's rent.</li>
       <li><strong>Building stock</strong> comes from the city's open-data layer, the same one the map uses. Large estates are split into several polygons, and each polygon repeats the estate's total flat count. Adding them up naively gives <span id="t-naive">302,579</span> flats. Counting each estate once (same address and flat count) gives <span id="t-estates">1,657</span> estates with <span id="t-flats2">210,512</span> flats, which matches the 210,249 rental flats Wiener Wohnen manages directly. The layer ends in 2003, so the new Gemeindebauten built since 2019 (<em>Gemeindebau NEU</em>) are not in it. The construction year of a multi-part estate is that of its oldest part.</li>
+      <li><strong>Map:</strong> the same layer, drawn with <a href="https://leafletjs.com/">Leaflet</a>. Every outline is coloured by its own construction year, so the parts of one estate can differ. The outlines are simplified to about 1 m (Douglas–Peucker) and stored in <a href="data/gemeindebauten_map.js">data/gemeindebauten_map.js</a> (0.6 MB instead of the 23 MB of the full map page).</li>
       <li>The figures are in <a href="data/wiener_wohnen_finanzen.csv">data/wiener_wohnen_finanzen.csv</a>, with the source of every value. <code>economics.py</code> rebuilds the data in this page.</li>
     </ul>
     <div class="sources" id="sources-list">
@@ -645,6 +719,15 @@ const DATA = /*DATA:START*/{"built":"2026-12-14","series":{"revenue":[[2010,850.
       hit.addEventListener('pointerleave', off);
       hit.addEventListener('focus', on);
       hit.addEventListener('blur', off);
+      if (o.onClick) {
+        hit.style.cursor = 'pointer';
+        hit.setAttribute('role', 'button');
+        hit.setAttribute('aria-label', it.label + ': ' + it.valueText + '. ' + o.clickLabel);
+        hit.addEventListener('click', () => { hideTip(); o.onClick(it); });
+        hit.addEventListener('keydown', e => {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); hideTip(); o.onClick(it); }
+        });
+      }
     });
   }
 
@@ -928,12 +1011,14 @@ const DATA = /*DATA:START*/{"built":"2026-12-14","series":{"revenue":[[2010,850.
     id: 'district',
     title: 'Flats by district',
     sub: 'Gemeindebau flats per Bezirk',
-    note: 'Source: data.wien.gv.at, Gemeindebauten layer, each estate counted once.',
+    note: 'Click a district to see it on the map below. Source: data.wien.gv.at, Gemeindebauten layer, each estate counted once.',
     draw: (body, w) => barList(body, w, {
       labelW: 190, aria: 'Ranked bars of Gemeindebau flats per district',
+      onClick: it => showDistrictOnMap(it.district), clickLabel: 'Show on the map',
       items: dist.map(([b, v, n]) => ({
-        label: `${b}. ${DISTRICTS[b]}`, value: v, color: 'var(--build)', valueText: f0.format(v),
+        label: `${b}. ${DISTRICTS[b]}`, value: v, color: 'var(--build)', valueText: f0.format(v), district: b,
         tip: [{ color: 'var(--build)', value: f0.format(v) + ' flats', label: `in ${n} estates` }, { value: f1.format(v / st.flats * 100) + '%', label: 'of all flats' }],
+        tipNote: 'Click to show on the map',
       })),
     }),
     table: () => ({
@@ -963,8 +1048,229 @@ const DATA = /*DATA:START*/{"built":"2026-12-14","series":{"revenue":[[2010,850.
     root.dataset.theme = isDark() ? 'light' : 'dark';
     try { localStorage.setItem('gb-theme', root.dataset.theme); } catch (e) { /* storage blocked */ }
     setLabel();
+    window.dispatchEvent(new Event('gb-themechange'));
   });
-  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', setLabel);
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+    setLabel();
+    window.dispatchEvent(new Event('gb-themechange'));
+  });
+
+  // =====================================================================
+  // 5 · Map: loaded only when the reader scrolls near it
+  // =====================================================================
+  const LEAFLET = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/';
+  const MAP_DATA = 'data/gemeindebauten_map.js';
+  const FACT_SHEET = code => `http://metadb.wrwks.at/open/object_pdf/${code}/D0A12/export.pdf`;
+  const ERAS = ['Before 1919', '1919–1934 · Red Vienna', '1935–1959', '1960–1979', `1980–${st.maxYear}`, 'Year unknown'];
+  const eraOf = y => y == null ? 5 : y < 1919 ? 0 : y <= 1934 ? 1 : y <= 1959 ? 2 : y <= 1979 ? 3 : 4;
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const vizRoot = document.querySelector('.viz-root');
+  const mapFig = document.getElementById('fig-map');
+  const mapEl = document.getElementById('map');
+  const mapMsg = mapEl.querySelector('.map-msg');
+  const mapStats = document.getElementById('map-stats');
+  const select = document.getElementById('map-district');
+  const erasEl = document.getElementById('map-eras');
+  let mapApi = null, mapLoading = null;
+
+  st.byDistrict.slice().sort((a, b) => a[0] - b[0]).forEach(([b]) => {
+    h('option', { value: String(b), text: `${b}. ${DISTRICTS[b]}` }, select);
+  });
+  select.addEventListener('change', () => { if (mapApi) mapApi.showDistrict(+select.value); else loadMap(); });
+
+  function showDistrictOnMap(b) {
+    select.value = String(b);
+    mapFig.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+    if (mapApi) mapApi.showDistrict(b); else loadMap();
+  }
+
+  function loadAsset(tag, url, integrity) {
+    return new Promise((resolve, reject) => {
+      const e = document.createElement(tag);
+      if (integrity) { e.integrity = integrity; e.crossOrigin = 'anonymous'; }
+      e.onload = resolve;
+      e.onerror = () => reject(new Error(url));
+      if (tag === 'link') { e.rel = 'stylesheet'; e.href = url; } else e.src = url;
+      document.head.appendChild(e);
+    });
+  }
+
+  function loadMap() {
+    if (mapLoading) return mapLoading;
+    mapMsg.textContent = 'Loading the map…';
+    mapLoading = Promise.all([
+      loadAsset('link', LEAFLET + 'leaflet.css', 'sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY='),
+      loadAsset('script', LEAFLET + 'leaflet.js', 'sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo='),
+      loadAsset('script', MAP_DATA),
+    ]).then(() => { mapApi = buildMap(window.L, window.GEMEINDEBAUTEN_MAP); })
+      .catch(err => {
+        mapMsg.textContent = String(err && err.message).includes(MAP_DATA)
+          ? 'The map data (data/gemeindebauten_map.js) is missing. Run economics.py to create it.'
+          : 'The map could not be loaded. It needs an internet connection for the map library and the basemap.';
+        if (!mapMsg.isConnected) mapEl.appendChild(mapMsg);
+        console.error(err);
+      });
+    return mapLoading;
+  }
+
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(entries => {
+      if (entries.some(e => e.isIntersecting)) { io.disconnect(); loadMap(); }
+    }, { rootMargin: '800px 0px' });
+    io.observe(mapFig);
+  } else loadMap();
+
+  function buildMap(L, G) {
+    mapEl.textContent = '';
+    const [ox, oy] = G.origin;
+    const decode = flat => {
+      let x = flat[0] + ox, y = flat[1] + oy;
+      const pts = [[y / 1e5, x / 1e5]];
+      for (let i = 2; i < flat.length; i += 2) { x += flat[i]; y += flat[i + 1]; pts.push([y / 1e5, x / 1e5]); }
+      return pts;
+    };
+    const cssVar = name => getComputedStyle(vizRoot).getPropertyValue(name).trim();
+    const readColors = () => ERAS.map((_, i) => cssVar('--era-' + i));
+    let colors = readColors(), district = 0;
+
+    const map = L.map(mapEl, { preferCanvas: true, scrollWheelZoom: false, zoomSnap: 0.25, zoomDelta: 0.5, minZoom: 9, maxZoom: 19 });
+    const tileUrl = () => `https://{s}.basemaps.cartocdn.com/${isDark() ? 'dark_all' : 'light_all'}/{z}/{x}/{y}{r}.png`;
+    const tiles = L.tileLayer(tileUrl(), {
+      subdomains: 'abcd', maxZoom: 20,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a> · Data: <a href="https://data.wien.gv.at">Stadt Wien</a>',
+    }).addTo(map);
+    map.on('click', () => map.scrollWheelZoom.enable());
+    mapEl.addEventListener('mouseleave', () => { map.scrollWheelZoom.disable(); unhover(); });
+
+    // estates and their parts
+    const estateParts = G.estates.map(() => []);
+    const style = p => {
+      const c = colors[p.era], dim = district && p.district !== district;
+      return { color: c, weight: 1, opacity: dim ? 0.18 : 0.9, fillColor: c, fillOpacity: dim ? 0.1 : 0.72 };
+    };
+    const groups = ERAS.map(() => L.featureGroup());
+    const parts = G.parts.map(([ei, name, address, b, year, pdf, polygons]) => {
+      const est = ei >= 0 ? G.estates[ei] : null;
+      const p = { ei, est, name, address: est ? est[0] : address, district: b, year, pdf, era: eraOf(year) };
+      p.layer = L.polygon(polygons.map(poly => poly.map(decode)), style(p));
+      p.layer.part = p;
+      groups[p.era].addLayer(p.layer);
+      if (ei >= 0) estateParts[ei].push(p);
+      return p;
+    });
+    const estateName = i => (estateParts[i].find(p => p.name) || {}).name || G.estates[i][0];
+    const title = p => p.name || p.address || 'Gemeindebau';
+    document.getElementById('t-parts').textContent = f0.format(parts.length);
+    document.getElementById('t-estates3').textContent = f0.format(G.estates.length);
+
+    // hover and click
+    let hovered = null;
+    function unhover() {
+      if (hovered) { hovered.layer.setStyle(style(hovered)); hovered = null; }
+      hideTip();
+    }
+    function tipFor(e, p) {
+      const rows = [{ color: colors[p.era], value: title(p), label: '' }, { value: p.year ? String(p.year) : '–', label: 'built' }];
+      if (p.est) rows.push({ value: f0.format(p.est[1]), label: p.est[4] > 1 ? `flats in the estate (${p.est[4]} parts)` : 'flats' });
+      showTip(e.originalEvent, `${p.district}. ${DISTRICTS[p.district]}`, rows, p.name ? p.address : '');
+    }
+    function popupFor(p) {
+      const d = document.createElement('div');
+      d.className = 'pop';
+      h('div', { class: 'pop-title', text: title(p) }, d);
+      if (p.name && p.address) h('div', { class: 'pop-sub', text: p.address }, d);
+      h('div', { class: 'pop-sub', text: `${p.district}. ${DISTRICTS[p.district]}` }, d);
+      h('div', { class: 'pop-row', text: p.year ? `Built ${p.year}` : 'Year of construction unknown' }, d);
+      if (p.est) {
+        const whole = p.est[4] > 1 ? ` in the whole estate (${p.est[4]} parts${p.est[3] && p.est[3] !== p.year ? ', oldest from ' + p.est[3] : ''})` : '';
+        h('div', { class: 'pop-row', text: `${f0.format(p.est[1])} flats${whole}` }, d);
+      }
+      if (p.pdf) {
+        const a = h('a', { text: 'Fact sheet by Wiener Wohnen (PDF)', target: '_blank', rel: 'noopener' }, d);
+        a.href = FACT_SHEET(p.pdf);
+      }
+      return d;
+    }
+    const openPopup = (latlng, p) => L.popup({ maxWidth: 280 }).setLatLng(latlng).setContent(popupFor(p)).openOn(map);
+    groups.forEach(g => g.on({
+      mouseover: e => {
+        if (hovered && hovered !== e.layer.part) unhover();
+        hovered = e.layer.part;
+        e.layer.setStyle({ weight: 2.5, color: cssVar('--ink'), opacity: 1, fillOpacity: 0.9 });
+        e.layer.bringToFront();
+        tipFor(e, hovered);
+      },
+      mousemove: e => { if (hovered) tipFor(e, hovered); },
+      mouseout: unhover,
+      click: e => { hideTip(); openPopup(e.latlng, e.layer.part); },
+    }));
+    map.on('movestart zoomstart', hideTip);
+
+    // period toggles
+    ERAS.forEach((label, i) => {
+      if (!groups[i].getLayers().length) return;
+      map.addLayer(groups[i]);
+      const b = h('button', { type: 'button', 'aria-pressed': 'true' }, erasEl);
+      h('i', { class: 'key-rect', style: { background: `var(--era-${i})` } }, b);
+      b.appendChild(document.createTextNode(label));
+      b.addEventListener('click', () => {
+        const on = b.getAttribute('aria-pressed') !== 'true';
+        b.setAttribute('aria-pressed', String(on));
+        if (on) map.addLayer(groups[i]); else { map.removeLayer(groups[i]); unhover(); }
+      });
+    });
+
+    // district summary, counted per estate like the charts above
+    function updateStats() {
+      const E = G.estates;
+      const ids = E.map((_, i) => i).filter(i => !district || E[i][2] === district);
+      const flats = ids.reduce((a, i) => a + E[i][1], 0);
+      const dated = ids.filter(i => E[i][3]).sort((a, b) => E[a][3] - E[b][3]);
+      const datedFlats = dated.reduce((a, i) => a + E[i][1], 0);
+      let run = 0, median = null;
+      for (const i of dated) { run += E[i][1]; if (run >= datedFlats / 2) { median = E[i][3]; break; } }
+      const big = ids.reduce((a, i) => (a < 0 || E[i][1] > E[a][1]) ? i : a, -1);
+      mapStats.textContent = '';
+      const put = (t, strong) => { if (strong) h('strong', { text: t }, mapStats); else mapStats.appendChild(document.createTextNode(t)); };
+      put(district ? `${district}. ${DISTRICTS[district]}` : 'All of Vienna', true);
+      put(': '); put(f0.format(flats), true); put(' flats in '); put(f0.format(ids.length), true); put(' estates');
+      if (median) { put(', median flat built in '); put(String(median), true); }
+      if (big >= 0) {
+        put('. Largest: ');
+        const btn = h('button', { type: 'button', text: estateName(big) }, mapStats);
+        btn.addEventListener('click', () => showEstate(big));
+        put(` with ${f0.format(E[big][1])} flats.`);
+      }
+    }
+    function boundsOf(ps) {
+      const bb = L.latLngBounds([]);
+      ps.forEach(p => bb.extend(p.layer.getBounds()));
+      return bb;
+    }
+    const fit = (bb, maxZoom) => map.fitBounds(bb, { padding: [24, 24], maxZoom, animate: !reduceMotion });
+    function showEstate(i) {
+      const ps = estateParts[i], bb = boundsOf(ps);
+      fit(bb, 17);
+      openPopup(bb.getCenter(), ps[0]);
+    }
+    function showDistrict(b) {
+      district = b || 0;
+      map.closePopup();
+      parts.forEach(p => p.layer.setStyle(style(p)));
+      const ps = district ? parts.filter(p => p.district === district) : parts;
+      if (ps.length) fit(boundsOf(ps));
+      updateStats();
+    }
+
+    window.addEventListener('gb-themechange', () => {
+      tiles.setUrl(tileUrl());
+      colors = readColors();
+      parts.forEach(p => p.layer.setStyle(style(p)));
+    });
+
+    showDistrict(+select.value);
+    return { showDistrict };
+  }
 })();
 </script>
 </body>
