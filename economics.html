@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Who pays for the Gemeindebau? – Wiener Wohnen's finances 2010–2025</title>
+<meta name="description" content="Debt, losses and costs of Wiener Wohnen, the City of Vienna company that runs the Gemeindebauten, from its audited annual accounts 2010–2025.">
+<style>
+  .viz-root {
+    color-scheme: light;
+    --page: #f9f9f9;
+    --surface: #ffffff;
+    --ink: #191919;
+    --ink-2: #666666;
+    --grid: #e7e7e7;
+    --axis: #c2c2c2;
+    --border: rgba(11, 11, 11, 0.10);
+    --wash: rgba(11, 11, 11, 0.04);
+    --band: rgba(11, 11, 11, 0.035);
+    --debt: #257de0;      /* slot 1 blue: debt, borrowing, interest */
+    --build: #f47230;     /* slot 2 orange: spending on the buildings */
+    --rev: #00b894;       /* slot 3 aqua: revenue */
+    --loss: #ec4647;      /* diverging pole: losses */
+    --gain: #257de0;      /* diverging pole: surpluses */
+    --muted: #9a9a9a;     /* de-emphasis */
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) .viz-root {
+      color-scheme: dark;
+      --page: #0b0b0b;
+      --surface: #191919;
+      --ink: #efefef;
+      --ink-2: #9c9c9c;
+      --grid: #303030;
+      --axis: #474747;
+      --border: rgba(255, 255, 255, 0.10);
+      --wash: rgba(255, 255, 255, 0.05);
+      --band: rgba(255, 255, 255, 0.04);
+      --debt: #338ced;
+      --build: #e76624;
+      --rev: #00a888;
+      --loss: #eb6263;
+      --gain: #338ced;
+      --muted: #6f6f6f;
+    }
+  }
+  :root[data-theme="dark"] .viz-root {
+    color-scheme: dark;
+    --page: #0b0b0b;
+    --surface: #191919;
+    --ink: #efefef;
+    --ink-2: #9c9c9c;
+    --grid: #303030;
+    --axis: #474747;
+    --border: rgba(255, 255, 255, 0.10);
+    --wash: rgba(255, 255, 255, 0.05);
+    --band: rgba(255, 255, 255, 0.04);
+    --debt: #338ced;
+    --build: #e76624;
+    --rev: #00a888;
+    --loss: #eb6263;
+    --gain: #338ced;
+    --muted: #6f6f6f;
+  }
+
+  html, body { margin: 0; padding: 0; }
+  .viz-root {
+    min-height: 100vh;
+    background: var(--page);
+    color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px 64px; }
+  a { color: inherit; text-underline-offset: 2px; }
+
+  .topbar {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    padding: 16px 0; font-size: 14px; color: var(--ink-2);
+  }
+  .topbar a { color: var(--ink-2); text-decoration: none; }
+  .topbar a:hover, .topbar a:focus-visible { color: var(--ink); text-decoration: underline; }
+  button {
+    font: inherit; font-size: 13px; color: var(--ink-2); background: var(--surface);
+    border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px; cursor: pointer;
+  }
+  button:hover { color: var(--ink); background: var(--wash); }
+  button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--debt); outline-offset: 2px; }
+
+  .intro { padding: 24px 0 8px; max-width: 760px; }
+  .kicker { margin: 0 0 8px; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); }
+  h1 { margin: 0 0 12px; font-size: clamp(30px, 4.4vw, 44px); line-height: 1.1; font-weight: 650; letter-spacing: -0.01em; }
+  .lede { margin: 0; font-size: 18px; color: var(--ink); }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+
+  .hero { display: grid; grid-template-columns: minmax(240px, 1fr) 2fr; gap: 24px; padding: 24px; margin: 28px 0 8px; }
+  .hero-main { display: flex; flex-direction: column; justify-content: center; }
+  .label { margin: 0; font-size: 14px; color: var(--ink-2); }
+  .hero-figure { margin: 4px 0; font-size: 60px; line-height: 1.05; font-weight: 650; letter-spacing: -0.02em; }
+  .hero-note { margin: 0; font-size: 14px; color: var(--ink-2); }
+  .kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .tile { padding: 14px 16px; border-radius: 10px; background: var(--page); border: 1px solid var(--border); }
+  .tile .value { margin: 2px 0 2px; font-size: 26px; font-weight: 600; line-height: 1.2; }
+  .tile .delta { margin: 0; font-size: 13px; color: var(--ink-2); }
+
+  .chapter { margin-top: 56px; }
+  .chapter h2 { margin: 0 0 8px; font-size: 26px; line-height: 1.2; font-weight: 650; }
+  .chapter .text { max-width: 760px; margin: 0 0 20px; }
+  .chapter .text p { margin: 0 0 12px; }
+  blockquote { margin: 0 0 12px; padding: 4px 0 4px 16px; border-left: 3px solid var(--axis); color: var(--ink-2); }
+  blockquote cite { display: block; font-style: normal; font-size: 13px; margin-top: 4px; }
+
+  .grid { display: grid; gap: 16px; }
+  .grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .grid + .grid { margin-top: 16px; }
+
+  .fig { margin: 0; padding: 18px 20px 14px; min-width: 0; }
+  .fig-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .fig-head h3 { margin: 0; font-size: 17px; line-height: 1.3; font-weight: 600; }
+  .fig-head .sub { margin: 2px 0 0; font-size: 14px; color: var(--ink-2); }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 12px 0 4px; font-size: 13px; color: var(--ink-2); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .key-line { width: 16px; height: 0; border-top: 2px solid currentColor; display: inline-block; }
+  .key-dash { width: 16px; height: 0; border-top: 1.5px dashed var(--ink-2); display: inline-block; }
+  .key-rect { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+  .fig-body { position: relative; margin-top: 8px; }
+  .fig-body svg { display: block; overflow: visible; }
+  .fig-note { margin: 10px 0 0; font-size: 12.5px; color: var(--ink-2); }
+  .fig-table { margin-top: 12px; overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+  th, td { text-align: right; padding: 5px 8px; border-bottom: 1px solid var(--grid); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  th { font-weight: 600; color: var(--ink-2); }
+  td.note { text-align: left; white-space: normal; color: var(--ink-2); font-size: 12.5px; min-width: 200px; }
+
+  .tick { font-size: 12px; fill: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .lbl { font-size: 12.5px; fill: var(--ink); }
+  .lbl-2 { font-size: 12px; fill: var(--ink-2); }
+  .lbl-strong { font-size: 13px; font-weight: 600; fill: var(--ink); }
+  .hit { fill: transparent; cursor: default; }
+  .hit:focus { outline: none; }
+
+  .pair { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0 0 16px; }
+
+  #tip {
+    position: fixed; z-index: 10; pointer-events: none; min-width: 150px; max-width: 300px;
+    background: var(--surface); color: var(--ink); border: 1px solid var(--border); border-radius: 8px;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.14); padding: 8px 10px; font-size: 13px;
+  }
+  #tip .t-title { font-size: 12px; color: var(--ink-2); margin-bottom: 4px; }
+  #tip .t-row { display: flex; align-items: baseline; gap: 8px; margin: 2px 0; }
+  #tip .t-key { width: 12px; height: 0; border-top: 2px solid; flex: none; transform: translateY(-3px); }
+  #tip .t-val { font-weight: 600; font-variant-numeric: tabular-nums; }
+  #tip .t-lab { color: var(--ink-2); }
+  #tip .t-note { margin-top: 6px; font-size: 12px; color: var(--ink-2); }
+
+  .sources ol { padding-left: 20px; font-size: 14px; }
+  .sources li { margin-bottom: 6px; }
+  .sources .id { font-variant-numeric: tabular-nums; color: var(--ink-2); font-size: 12px; margin-right: 6px; }
+  .method { max-width: 760px; font-size: 14.5px; }
+  .method li { margin-bottom: 6px; }
+  footer { margin-top: 48px; font-size: 13px; color: var(--ink-2); }
+
+  @media (max-width: 860px) {
+    .hero { grid-template-columns: 1fr; }
+    .grid.two { grid-template-columns: 1fr; }
+    .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 520px) {
+    .wrap { padding: 0 14px 48px; }
+    .hero-figure { font-size: 48px; }
+    .fig { padding: 14px 12px 12px; }
+  }
+</style>
+</head>
+<body>
+<div class="viz-root">
+<div class="wrap">
+
+  <nav class="topbar" aria-label="Site">
+    <a href="index.html">← Map of all Gemeindebauten</a>
+    <button id="theme-toggle" type="button">Dark mode</button>
+  </nav>
+
+  <header class="intro">
+    <p class="kicker">Gemeindebau Wien · The economics</p>
+    <h1>Who pays for the Gemeindebau?</h1>
+    <p class="lede">Wiener Wohnen, the city company that runs Vienna's <span id="t-flats">221,696</span> council flats, pays for repairs, renovation and its loans out of rents that are capped by law. Its audited accounts for 2010–2025 show what that costs, and how much of it is borrowed.</p>
+  </header>
+
+  <section class="hero card" aria-label="Key figures 2025">
+    <div class="hero-main">
+      <p class="label">Bank debt, end of 2025</p>
+      <p class="hero-figure" id="hero-debt">–</p>
+      <p class="hero-note" id="hero-note"></p>
+    </div>
+    <div class="kpis" id="kpis"></div>
+  </section>
+
+  <section class="chapter" id="debt">
+    <h2>1 · The debt is growing again</h2>
+    <div class="text">
+      <p>From 2013 to 2022 Wiener Wohnen paid its bank debt down from €2.76bn to €2.31bn. Since 2023 that has reversed: it took out <strong>€1.37bn</strong> of new bank loans in three years and repaid €0.91bn. Bank debt rose by €462M (+20%) between 2022 and 2025 and is now above its 2013 peak. The 2025 accounts say the increase follows from higher investment while rents were frozen.</p>
+      <p>Wiener Wohnen is not a separate company: it is a <em>Unternehmung</em> of the City of Vienna without its own legal personality, so its debts count as the city's. Against the debt stand buildings, land and construction work on the books at €9.0bn. The city contributed most of them as equity, which shows up as a €6.7bn capital reserve. Bank debt is 29% of the balance sheet.</p>
+    </div>
+    <div class="grid"><div data-fig="debt"></div></div>
+    <div class="grid two"><div data-fig="flows"></div><div data-fig="lenders"></div></div>
+  </section>
+
+  <section class="chapter" id="results">
+    <h2>2 · Back in the red</h2>
+    <div class="text">
+      <p>Wiener Wohnen lost money every year from 2010 to 2013, then roughly broke even until 2022 (apart from a €21M loss in 2020). Since 2023 it has lost €78–89M a year, <strong>€252M in three years</strong>. Its accumulated loss (<em>Bilanzverlust</em>) passed €1bn in 2025.</p>
+      <p>2023 included €55.6M of one-off <em>Gemeindebau-Bonus</em> rent credits to tenants. In 2025 the rents of Richtwert and Kategorie contracts were not raised at all, and by law they may rise by at most 1% in 2026 and 2% in 2027. The company's own outlook: no profit in 2026.</p>
+    </div>
+    <div class="grid two"><div data-fig="result"></div><div data-fig="accloss"></div></div>
+  </section>
+
+  <section class="chapter" id="costs">
+    <h2>3 · Costs are running ahead of rents</h2>
+    <div class="text">
+      <p>Between 2019 and 2025, spending on the buildings rose much faster than revenue. That spending covers running repairs, refurbishing vacant flats before they are re-let, and renovation work booked as investment. In 2025 the annual report counts 8,252 refurbished flats and 9,529 refurbished flats re-let, at a cost of €230.5M.</p>
+      <blockquote>“The required expenses and investments for maintenance and renovation exceed the achievable income – this will continue in the coming years.”<cite>Wiener Wohnen, management report 2025 (own translation)</cite></blockquote>
+    </div>
+    <div class="pair" id="per-flat"></div>
+    <div class="grid two"><div data-fig="index"></div><div data-fig="costs2025"></div></div>
+  </section>
+
+  <section class="chapter" id="stock">
+    <h2>4 · An old housing stock</h2>
+    <div class="text">
+      <p>The buildings explain much of the bill. In the city's open-data layer, <strong id="t-old">84%</strong> of Gemeindebau flats are in estates built in 1975 or earlier, and the median flat was built in <span id="t-median">1958</span>. About a quarter date from Red Vienna (1919–1934). Most of the stock is in the outer districts, led by Favoriten, Floridsdorf and Donaustadt.</p>
+    </div>
+    <div class="grid"><div data-fig="age"></div></div>
+    <div class="grid"><div data-fig="district"></div></div>
+  </section>
+
+  <section class="chapter" id="method">
+    <h2>How this was made</h2>
+    <ul class="method">
+      <li><strong>Finances</strong> come from the audited annual accounts (<em>Jahresabschluss</em>) of “Stadt Wien – Wiener Wohnen” published by the City of Vienna. Each year is taken from its own report where available, otherwise from the comparative column of the next year's report. All amounts are nominal euros, not adjusted for inflation.</li>
+      <li><strong>Gaps:</strong> no audit report for 2014, 2015 or 2018 was found online. For 2014–2015 the result and accumulated loss come from the Court of Audit (Rechnungshof) report of 2018. The 2014, 2015 and 2018 results are <em>derived</em> from the change in the accumulated loss; their bars are drawn lighter.</li>
+      <li><strong>Bank debt</strong> = <em>Verbindlichkeiten gegenüber Kreditinstituten</em>. <strong>All liabilities</strong> = all <em>Verbindlichkeiten</em>, including trade payables and other liabilities, but not provisions (for example €385M of pension provisions in 2025).</li>
+      <li><strong>Spending on the buildings</strong> = running building maintenance (<em>laufende Gebäudeinstandhaltung und sonstige Instandhaltung</em>) + vacant-flat refurbishment (<em>Leerwohnungsinstandhaltung</em>) + payments for capital investment (<em>Auszahlungen für Anlagenzugang</em>). From 2024 maintenance also contains €42.5M of costs of the subsidiary Wiener Wohnen Kundenservice GmbH, which were booked elsewhere before (€36.0M in 2023). Part of the jump in 2024 is therefore an accounting change.</li>
+      <li><strong>Per flat</strong> figures divide by all flats Wiener Wohnen manages (221,696 at the end of 2025). Revenue also includes shops and garages, so these are averages, not a typical tenant's rent.</li>
+      <li><strong>Building stock</strong> comes from the city's open-data layer, the same one the map uses. Large estates are split into several polygons, and each polygon repeats the estate's total flat count. Adding them up naively gives <span id="t-naive">302,579</span> flats. Counting each estate once (same address and flat count) gives <span id="t-estates">1,657</span> estates with <span id="t-flats2">210,512</span> flats, which matches the 210,249 rental flats Wiener Wohnen manages directly. The layer ends in 2003, so the new Gemeindebauten built since 2019 (<em>Gemeindebau NEU</em>) are not in it. The construction year of a multi-part estate is that of its oldest part.</li>
+      <li>The figures are in <a href="data/wiener_wohnen_finanzen.csv">data/wiener_wohnen_finanzen.csv</a>, with the source of every value. <code>economics.py</code> rebuilds the data in this page.</li>
+    </ul>
+    <div class="sources" id="sources-list">
+      <h2 style="font-size:20px;margin-top:28px">Sources</h2>
+      <ol id="sources"></ol>
+    </div>
+    <footer>Data visualisation by the Gemeindebauten Wien project. Figures from public documents of the City of Vienna and the Austrian Court of Audit.</footer>
+  </section>
+
+</div>
+<div id="tip" hidden></div>
+</div>
+
+<script>
+const DATA = /*DATA:START*/{"built":"2026-12-14","series":{"revenue":[[2010,850.458,"JA2011",""],[2011,859.409,"JA2011",""],[2012,884.15,"JA2013",""],[2013,914.244,"JA2013",""],[2015,948.34,"RH2018","Rechnungshof figure, rounded (rd.)"],[2016,950.856,"JA2017",""],[2017,958.893,"JA2017",""],[2019,1031.143,"JA2020",""],[2020,1040.151,"JA2020",""],[2021,1063.667,"JA2021",""],[2022,1112.203,"JA2022",""],[2023,1171.253,"JA2024",""],[2024,1255.886,"JA2024",""],[2025,1294.383,"JA2025",""]],"net_result":[[2010,-55.235,"JA2011",""],[2011,-89.158,"JA2011",""],[2012,-104.141,"JA2013",""],[2013,-30.648,"JA2013",""],[2014,0.161,"RH2018","derived: change in accumulated loss 2013->2014 (Rechnungshof reports result from ordinary activities of +0.27)"],[2015,6.247,"RH2018+JA2017","derived: change in accumulated loss 2014->2015 (Rechnungshof reports result from ordinary activities of +6.38)"],[2016,6.286,"JA2017",""],[2017,13.211,"JA2017",""],[2018,10.426,"JA2017+JA2020","derived: change in accumulated loss 2017->2018; no 2018 audit report found online"],[2019,11.019,"JA2020",""],[2020,-21.439,"JA2020",""],[2021,1.966,"JA2021",""],[2022,38.707,"JA2022","EUR 35M of the surplus was put into the Gemeindebau-Bonus reserve"],[2023,-88.772,"JA2024","includes EUR 55.6M Gemeindebau-Bonus credits to tenants; EUR 35M reserve released"],[2024,-84.593,"JA2024",""],[2025,-78.289,"JA2025",""]],"accumulated_loss":[[2009,560.899,"JA2011","loss carried forward into 2010"],[2010,616.134,"JA2011",""],[2011,705.292,"JA2011",""],[2012,809.433,"JA2013",""],[2013,840.081,"JA2013",""],[2014,839.92,"RH2018",""],[2015,833.673,"JA2017",""],[2016,827.387,"JA2017",""],[2017,814.176,"JA2017",""],[2018,803.75,"JA2020","loss carried forward into 2019"],[2019,792.732,"JA2020",""],[2020,814.17,"JA2020",""],[2021,812.204,"JA2021",""],[2022,808.497,"JA2022",""],[2023,862.269,"JA2024",""],[2024,946.862,"JA2024",""],[2025,1025.151,"JA2025",""]],"bank_debt":[[2010,2362.574,"JA2011",""],[2011,2545.574,"JA2011",""],[2012,2672.903,"JA2013",""],[2013,2760.671,"JA2013",""],[2016,2572.619,"JA2017",""],[2017,2528.092,"JA2017",""],[2019,2372.478,"JA2020",""],[2020,2339.585,"JA2020",""],[2021,2368.699,"JA2021",""],[2022,2314.636,"JA2022",""],[2023,2346.442,"JA2024",""],[2024,2578.212,"JA2024",""],[2025,2777.071,"JA2025",""]],"total_liabilities":[[2010,2837.488,"JA2011",""],[2011,3043.071,"JA2011",""],[2012,3162.575,"JA2013",""],[2013,3250.792,"JA2013",""],[2016,2990.982,"JA2017",""],[2017,2956.172,"JA2017",""],[2019,2806.857,"JA2020",""],[2020,2743.349,"JA2020",""],[2021,2852.53,"JA2021",""],[2022,2732.958,"JA2022",""],[2023,2841.585,"JA2024",""],[2024,3055.57,"JA2024",""],[2025,3253.675,"JA2025",""]],"interest_expense":[[2010,38.53,"JA2011",""],[2011,53.471,"JA2011",""],[2012,59.493,"JA2013",""],[2013,61.726,"JA2013",""],[2016,63.048,"JA2017",""],[2017,61.519,"JA2017",""],[2019,60.62,"JA2020",""],[2020,58.809,"JA2020",""],[2021,56.854,"JA2021",""],[2022,58.155,"JA2022",""],[2023,70.751,"JA2024",""],[2024,80.294,"JA2024",""],[2025,79.098,"JA2025",""]],"maint_building":[[2010,158.213,"JA2011",""],[2011,156.671,"JA2011",""],[2012,164.95,"JA2013",""],[2013,137.236,"JA2013",""],[2016,87.031,"JA2017",""],[2017,83.539,"JA2017",""],[2019,123.539,"JA2020",""],[2020,83.099,"JA2020",""],[2021,101.949,"JA2021",""],[2022,114.664,"JA2022",""],[2023,115.528,"JA2024",""],[2024,165.266,"JA2024","from 2024 includes EUR 42.5M of Wiener Wohnen Kundenservice GmbH costs (EUR 36.0M in 2023 were booked under other operating expenses)"],[2025,169.426,"JA2025",""]],"maint_vacant":[[2010,140.079,"JA2011",""],[2011,142.888,"JA2011",""],[2012,135.841,"JA2013",""],[2013,101.373,"JA2013",""],[2016,80.276,"JA2017",""],[2017,83.155,"JA2017",""],[2019,78.124,"JA2020",""],[2020,109.417,"JA2020",""],[2021,107.217,"JA2021",""],[2022,117.334,"JA2022",""],[2023,173.747,"JA2024",""],[2024,225.031,"JA2024","from 2024 includes EUR 42.5M of Wiener Wohnen Kundenservice GmbH costs (EUR 36.0M in 2023 were booked under other operating expenses)"],[2025,196.004,"JA2025",""]],"capex":[[2019,116.93,"JA2020",""],[2020,145.909,"JA2020",""],[2021,165.51,"JA2021",""],[2022,143.342,"JA2022",""],[2023,183.771,"JA2024","restated figure from the 2024 report (2023 report: 185.372)"],[2024,229.263,"JA2024",""],[2025,244.828,"JA2025",""]],"new_bank_loans":[[2019,0.0,"JA2020",""],[2020,75.0,"JA2020",""],[2021,200.0,"JA2021",""],[2022,200.0,"JA2022",""],[2023,425.0,"JA2024",""],[2024,380.0,"JA2024",""],[2025,563.0,"JA2025",""]],"bank_repayments":[[2019,131.601,"JA2020",""],[2020,107.893,"JA2020",""],[2021,170.886,"JA2021",""],[2022,254.064,"JA2022",""],[2023,393.194,"JA2024",""],[2024,148.23,"JA2024",""],[2025,364.141,"JA2025",""]],"flats_managed":[[2019,220219.0,"JA2020",""],[2020,220169.0,"JA2020",""],[2021,220309.0,"JA2021",""],[2022,220814.0,"JA2023",""],[2023,220971.0,"JA2024",""],[2024,221213.0,"JA2024",""],[2025,221696.0,"JA2025",""]]},"items2025":{"cost2025_operating":{"value":331.438,"label":"Betriebskosten Wohnhausanlagen (an Mieter*innen weiterverrechnet)"},"cost2025_vacant":{"value":196.004,"label":"Leerwohnungsinstandhaltung"},"cost2025_building":{"value":169.426,"label":"Laufende Gebäudeinstandhaltung und sonstige Instandhaltung"},"cost2025_other_services":{"value":135.26,"label":"Übrige bezogene Leistungen (Aufzüge, Wärme, Fremdverwalter, Mieten, Gärten, ...)"},"cost2025_depreciation":{"value":164.411,"label":"Abschreibungen"},"cost2025_staff":{"value":147.959,"label":"Personalaufwand"},"cost2025_other_opex":{"value":172.393,"label":"Sonstige betriebliche Aufwendungen"},"cost2025_interest":{"value":79.098,"label":"Zinsen und ähnliche Aufwendungen"},"income2025_net_rent":{"value":698.216,"label":"Hauptmietzinse"},"income2025_operating_charges":{"value":414.196,"label":"Betriebskosten abzüglich Betriebskostenabrechnung"},"income2025_other_revenue":{"value":181.971,"label":"Übrige Umsatzerlöse (Beiträge, Kostenersätze, Fremdverwalter, ...)"},"income2025_other_income":{"value":23.718,"label":"Sonstige betriebliche Erträge + Beteiligungs- und Zinserträge"}},"lenders":[["UniCredit Bank Austria",1190.458],["Erste Bank",404.0],["EIB (European Investment Bank)",226.591],["Hypo Niederösterreich",220.0],["Erste Bank (Schuldschein)",190.0],["Raiffeisenlandesbank NÖ-Wien",150.0],["Helaba (Schuldschein)",140.0],["Kommunalkredit Austria",104.024],["BAWAG",90.0],["Oberösterreichische Landesbank",50.0],["Austrian Anadi Bank",11.998]],"fixedRate":{"2025":75.3,"2024":80.0},"sources":[{"id":"JA2011","title":"Stadt Wien – Wiener Wohnen: Bericht über die Prüfung des Jahresabschlusses zum 31.12.2011 (Consultatio), incl. 2010 comparatives","url":"https://www.wien.gv.at/ma08/infodat/2012/101706.pdf"},{"id":"JA2013","title":"Stadt Wien – Wiener Wohnen: Bericht über die Prüfung des Jahresabschlusses zum 31.12.2013 (Consultatio), incl. 2012 comparatives","url":"https://www.wien.gv.at/ma08/infodat/2014/106309.pdf"},{"id":"RH2018","title":"Rechnungshof: Ausgewählte Themen betreffend Stadt Wien – Wiener Wohnen (Reihe WIEN 2018/4), tables for 2011–2015","url":"https://www.rechnungshof.gv.at/rh/home/home/Stadt_Wien_Wiener_Wohnen.pdf"},{"id":"JA2017","title":"Stadt Wien – Wiener Wohnen: Bericht über die Prüfung des Jahresabschlusses zum 31.12.2017 (Consultatio), incl. 2016 comparatives","url":"https://www.wien.gv.at/ma08/infodat/2018/122687.pdf"},{"id":"JA2020","title":"Stadt Wien – Wiener Wohnen: Prüfung des Jahresabschlusses zum 31.12.2020 (Deloitte), incl. 2019 comparatives","url":"https://www.wien.gv.at/ma08/infodat/2021/152923.pdf"},{"id":"JA2021","title":"Stadt Wien – Wiener Wohnen: Jahresabschluss 2021 (Deloitte audit report)","url":"https://www.wien.gv.at/pdf/ma06/jahresabschluss-wiener-wohnen-2021.pdf"},{"id":"JA2022","title":"Stadt Wien – Wiener Wohnen: Jahresabschluss 2022 (Deloitte audit report)","url":"https://www.wien.gv.at/finanzen/budget/pdf/jahresabschluss-wiener-wohnen-2022.pdf"},{"id":"JA2023","title":"Stadt Wien – Wiener Wohnen: Jahresabschluss 2023 (Deloitte audit report)","url":"https://www.wien.gv.at/pdf/ma06/jahresabschluss-wiener-wohnen-2023.pdf"},{"id":"JA2024","title":"Stadt Wien – Wiener Wohnen: Jahresabschluss 2024 (Deloitte audit report), incl. 2023 comparatives","url":"https://www.wien.gv.at/finanzen/budget/pdf/jahresabschluss-wiener-wohnen-2024.pdf"},{"id":"JA2025","title":"Stadt Wien – Wiener Wohnen: Jahresabschluss 2025 (Deloitte audit report, signed 25 March 2026), incl. 2024 comparatives","url":"https://www.wien.gv.at/pdf/ma05/jahresabschluss-wiener-wohnen-2025.pdf"},{"id":"GB2025","title":"Wiener Wohnen: Geschäftsbericht 2025","url":"https://www.wienerwohnen.at/dam/jcr:c8922bc1-b85e-41e9-b720-53682d7b6de2/Gesch%C3%A4ftsbericht%20Wiener%20Wohnen%202025.d27078b9d5ad5998dd47115129a67203.pdf"},{"id":"OGD","title":"Stadt Wien – data.wien.gv.at: Gemeindebauten Wien (WFS layer ogdwien:GEMBAUTENFLOGD)","url":"https://data.wien.gv.at/daten/geo?service=WFS&request=GetFeature&version=1.1.0&typeName=ogdwien:GEMBAUTENFLOGD&srsName=EPSG:4326&outputFormat=json"}],"stock":{"estates":1657,"flats":210512,"naiveFlats":302579,"undatedFlats":0,"builtBy1975Share":0.8368,"redViennaShare":0.2359,"medianYear":1958,"maxYear":2003,"byPeriod":[[1915,1178],[1920,1843],[1925,28114],[1930,19701],[1935,3978],[1940,1529],[1945,1237],[1950,27133],[1955,27453],[1960,17209],[1965,29186],[1970,16649],[1975,11778],[1980,10775],[1985,4910],[1990,2630],[1995,4622],[2000,587]],"byDistrict":[[1,323,6],[2,10585,103],[3,9460,103],[4,1898,41],[5,5985,65],[6,1584,39],[7,555,16],[8,602,15],[9,1869,50],[10,28343,128],[11,15496,77],[12,14231,104],[13,4590,51],[14,9356,83],[15,7384,130],[16,10199,103],[17,4330,58],[18,3027,44],[19,10136,92],[20,11903,62],[21,25825,103],[22,20703,74],[23,12128,110]]}}/*DATA:END*/;
+</script>
+<script>
+(function () {
+  'use strict';
+  const D = DATA;
+
+  // ---------- data access ----------
+  const S = {};
+  for (const [metric, rows] of Object.entries(D.series)) {
+    S[metric] = new Map(rows.map(r => [r[0], { v: r[1], src: r[2], note: r[3] }]));
+  }
+  const val = (m, y) => (S[m] && S[m].has(y)) ? S[m].get(y).v : null;
+  const rec = (m, y) => (S[m] && S[m].get(y)) || null;
+  const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+  const buildSpend = y => {
+    const a = val('maint_building', y), b = val('maint_vacant', y), c = val('capex', y);
+    return (a == null || b == null || c == null) ? null : a + b + c;
+  };
+  const DISTRICTS = ['', 'Innere Stadt', 'Leopoldstadt', 'Landstraße', 'Wieden', 'Margareten', 'Mariahilf',
+    'Neubau', 'Josefstadt', 'Alsergrund', 'Favoriten', 'Simmering', 'Meidling', 'Hietzing', 'Penzing',
+    'Rudolfsheim-Fünfhaus', 'Ottakring', 'Hernals', 'Währing', 'Döbling', 'Brigittenau', 'Floridsdorf',
+    'Donaustadt', 'Liesing'];
+
+  // ---------- formatting ----------
+  const nf = d => new Intl.NumberFormat('en-GB', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const f0 = nf(0), f1 = nf(1), f2 = nf(2);
+  const MINUS = '−';
+  function eur(m, signed) { // m in EUR million
+    if (m == null) return '–';
+    const sign = m < 0 ? MINUS : (signed && m > 0 ? '+' : '');
+    const a = Math.abs(m);
+    if (a >= 1000) return sign + '€' + f2.format(a / 1000) + 'bn';
+    if (a >= 100) return sign + '€' + f0.format(a) + 'M';
+    return sign + '€' + f1.format(a) + 'M';
+  }
+  const eurTable = m => m == null ? '–' : (m < 0 ? MINUS : '') + f1.format(Math.abs(m));
+  const pct = (x, d = 0) => (x < 0 ? MINUS : '+') + nf(d).format(Math.abs(x) * 100) + '%';
+  function tickEur(v, step, hi) { // one unit per axis: bn once the axis reaches €1bn
+    const sign = v < 0 ? MINUS : '';
+    const a = Math.abs(v);
+    if (a === 0) return '€0';
+    if ((hi || a) >= 1000) return sign + '€' + (step % 1000 === 0 ? f0 : f1).format(a / 1000) + 'bn';
+    return sign + '€' + f0.format(a) + 'M';
+  }
+
+  // ---------- svg helpers ----------
+  const NS = 'http://www.w3.org/2000/svg';
+  function el(tag, attrs, parent) {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs || {}) {
+      if (k === 'style') Object.assign(e.style, attrs.style);
+      else if (k === 'text') e.textContent = attrs.text;
+      else e.setAttribute(k, attrs[k]);
+    }
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function h(tag, props, parent) {
+    const e = document.createElement(tag);
+    for (const k in props || {}) {
+      if (k === 'text') e.textContent = props.text;
+      else if (k === 'style') Object.assign(e.style, props.style);
+      else if (k === 'class') e.className = props.class;
+      else e.setAttribute(k, props[k]);
+    }
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function niceStep(span, count) {
+    const raw = span / count;
+    const p = Math.pow(10, Math.floor(Math.log10(raw)));
+    const n = raw / p;
+    return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p;
+  }
+  function yScale(min, max, count) {
+    const step = niceStep(max - min || 1, count);
+    const lo = Math.floor(min / step) * step;
+    const hi = Math.ceil(max / step) * step;
+    const ticks = [];
+    for (let v = lo; v <= hi + step / 1e6; v += step) ticks.push(Math.round(v * 1e6) / 1e6);
+    return { lo, hi, step, ticks };
+  }
+  // bar with a 4px rounded data-end, square at the baseline
+  function vBar(x, y0, y1, w, r) {
+    const hgt = Math.abs(y1 - y0);
+    if (hgt < 0.5) return '';
+    r = Math.min(r == null ? 4 : r, hgt, w / 2);
+    if (y1 < y0) return `M${x},${y0}V${y1 + r}A${r},${r} 0 0 1 ${x + r},${y1}H${x + w - r}A${r},${r} 0 0 1 ${x + w},${y1 + r}V${y0}Z`;
+    return `M${x},${y0}V${y1 - r}A${r},${r} 0 0 0 ${x + r},${y1}H${x + w - r}A${r},${r} 0 0 0 ${x + w},${y1 - r}V${y0}Z`;
+  }
+  function hBar(x0, x1, y, hh, r) {
+    const w = x1 - x0;
+    if (w < 0.5) return '';
+    r = Math.min(r == null ? 4 : r, w, hh / 2);
+    return `M${x0},${y}H${x1 - r}A${r},${r} 0 0 1 ${x1},${y + r}V${y + hh - r}A${r},${r} 0 0 1 ${x1 - r},${y + hh}H${x0}Z`;
+  }
+  function textWidth(str, size, weight) {
+    const c = textWidth.c || (textWidth.c = document.createElement('canvas').getContext('2d'));
+    c.font = `${weight || 400} ${size}px system-ui, -apple-system, "Segoe UI", sans-serif`;
+    return c.measureText(str).width;
+  }
+
+  // ---------- tooltip ----------
+  const tip = document.getElementById('tip');
+  function showTip(evt, title, rows, note, anchorEl) {
+    tip.textContent = '';
+    if (title) h('div', { class: 't-title', text: title }, tip);
+    for (const r of rows) {
+      const row = h('div', { class: 't-row' }, tip);
+      const key = h('span', { class: 't-key' }, row);
+      key.style.borderTopColor = r.color || 'transparent';
+      if (r.dash) key.style.borderTopStyle = 'dashed';
+      h('span', { class: 't-val', text: r.value }, row);
+      h('span', { class: 't-lab', text: r.label }, row);
+    }
+    if (note) h('div', { class: 't-note', text: note }, tip);
+    tip.hidden = false;
+    let x, y;
+    if (evt && evt.clientX != null && evt.type !== 'focus') { x = evt.clientX; y = evt.clientY; }
+    else {
+      const b = (anchorEl || evt.target).getBoundingClientRect();
+      x = b.left + b.width / 2; y = b.top;
+    }
+    const tw = tip.offsetWidth, th = tip.offsetHeight;
+    let left = x + 14, top = y - th - 12;
+    if (left + tw > window.innerWidth - 8) left = x - tw - 14;
+    if (left < 8) left = 8;
+    if (top < 8) top = y + 18;
+    tip.style.left = left + 'px';
+    tip.style.top = top + 'px';
+  }
+  const hideTip = () => { tip.hidden = true; };
+
+  // ---------- figure shell (title, legend, chart, table toggle, note) ----------
+  function figure(spec) {
+    const slot = document.querySelector(`[data-fig="${spec.id}"]`);
+    const fig = h('figure', { class: 'card fig', id: 'fig-' + spec.id }, slot);
+    const head = h('div', { class: 'fig-head' }, fig);
+    const tt = h('div', {}, head);
+    h('h3', { text: spec.title }, tt);
+    if (spec.sub) h('p', { class: 'sub', text: spec.sub }, tt);
+    const btn = h('button', { type: 'button', 'aria-pressed': 'false', text: 'Table' }, head);
+    let legend = null;
+    if (spec.legend) {
+      legend = h('div', { class: 'legend' }, fig);
+      for (const it of spec.legend) {
+        const s = h('span', {}, legend);
+        const k = h('i', { class: it.type === 'line' ? 'key-line' : it.type === 'dash' ? 'key-dash' : 'key-rect' }, s);
+        if (it.type === 'line') k.style.color = it.color;
+        else if (it.type !== 'dash') k.style.background = it.color;
+        if (it.opacity) k.style.opacity = it.opacity;
+        s.appendChild(document.createTextNode(it.label));
+      }
+    }
+    const body = h('div', { class: 'fig-body' }, fig);
+    const tableWrap = h('div', { class: 'fig-table', hidden: '' }, fig);
+    if (spec.note) h('p', { class: 'fig-note', text: spec.note }, fig);
+
+    // table view
+    const t = spec.table();
+    const table = h('table', {}, tableWrap);
+    h('caption', { text: spec.title, style: { position: 'absolute', left: '-9999px' } }, table);
+    const trh = h('tr', {}, h('thead', {}, table));
+    t.head.forEach(c => h('th', { scope: 'col', text: c }, trh));
+    const tb = h('tbody', {}, table);
+    t.rows.forEach(r => {
+      const tr = h('tr', {}, tb);
+      r.forEach((c, i) => h('td', { text: c, class: (t.noteCol === i) ? 'note' : '' }, tr));
+    });
+    btn.addEventListener('click', () => {
+      const on = btn.getAttribute('aria-pressed') !== 'true';
+      btn.setAttribute('aria-pressed', String(on));
+      btn.textContent = on ? 'Chart' : 'Table';
+      tableWrap.hidden = !on;
+      body.hidden = on;
+      if (legend) legend.hidden = on;
+    });
+
+    let lastW = 0;
+    const draw = () => {
+      const w = Math.floor(body.clientWidth);
+      if (!w || w === lastW) return;
+      lastW = w;
+      body.textContent = '';
+      spec.draw(body, w);
+    };
+    new ResizeObserver(() => draw()).observe(body);
+    draw();
+  }
+
+  // ---------- line chart with crosshair ----------
+  function lineChart(body, w, o) {
+    const H = o.height || 300;
+    const narrow = w < 560;
+    const showEnd = o.endLabels && w >= 420;
+    const m = { t: 14, r: showEnd ? (o.rightPad || 128) : 14, b: 28, l: o.leftPad || 54 };
+    const iw = w - m.l - m.r, ih = H - m.t - m.b;
+    const years = o.years, x0 = years[0], x1 = years[years.length - 1];
+    const X = y => m.l + (y - x0) / (x1 - x0) * iw;
+    const all = [];
+    o.series.forEach(s => years.forEach(y => { const v = s.get(y); if (v != null) all.push(v); }));
+    (o.refs || []).forEach(r => all.push(r.v));
+    const sc = yScale(o.yMin != null ? Math.min(o.yMin, ...all) : Math.min(...all), Math.max(...all), narrow ? 4 : 5);
+    const Y = v => m.t + ih - (v - sc.lo) / (sc.hi - sc.lo) * ih;
+    const svg = el('svg', { width: w, height: H, viewBox: `0 0 ${w} ${H}`, role: 'img', 'aria-label': o.aria }, body);
+
+    sc.ticks.forEach(v => {
+      el('line', { x1: m.l, x2: m.l + iw, y1: Y(v), y2: Y(v), style: { stroke: v === 0 ? 'var(--axis)' : 'var(--grid)', strokeWidth: 1 } }, svg);
+      el('text', { x: m.l - 8, y: Y(v) + 4, 'text-anchor': 'end', class: 'tick', text: o.fmtTick(v, sc.step, sc.hi) }, svg);
+    });
+    const every = iw / years.length < 34 ? (iw / years.length < 18 ? 5 : 2) : 1;
+    years.forEach(y => {
+      if ((x1 - y) % every !== 0) return;
+      el('text', { x: X(y), y: H - 8, 'text-anchor': 'middle', class: 'tick', text: String(y) }, svg);
+    });
+    // reference lines
+    (o.refs || []).forEach(r => {
+      el('line', { x1: m.l, x2: m.l + iw, y1: Y(r.v), y2: Y(r.v), style: { stroke: 'var(--ink-2)', strokeWidth: 1.5, strokeDasharray: '6 4' } }, svg);
+      const atEnd = r.anchor === 'end';
+      el('text', { x: atEnd ? m.l + iw - 4 : m.l + 6, y: Y(r.v) - 6, 'text-anchor': atEnd ? 'end' : 'start', class: 'lbl-2', text: r.label }, svg);
+    });
+
+    const ends = [];
+    o.series.forEach(s => {
+      // segments of consecutive years with values
+      const segs = []; let cur = [];
+      years.forEach(y => {
+        const v = s.get(y);
+        if (v == null) { if (cur.length) segs.push(cur); cur = []; }
+        else cur.push([y, v]);
+      });
+      if (cur.length) segs.push(cur);
+      segs.forEach(seg => {
+        if (s.area && seg.length > 1) {
+          const d = 'M' + seg.map(p => `${X(p[0])},${Y(p[1])}`).join('L') + `L${X(seg[seg.length - 1][0])},${Y(Math.max(sc.lo, 0))}L${X(seg[0][0])},${Y(Math.max(sc.lo, 0))}Z`;
+          el('path', { d, style: { fill: s.color, fillOpacity: 0.1, stroke: 'none' } }, svg);
+        }
+        if (seg.length > 1) {
+          el('path', { d: 'M' + seg.map(p => `${X(p[0])},${Y(p[1])}`).join('L'), style: { fill: 'none', stroke: s.color, strokeWidth: 2, strokeLinejoin: 'round', strokeLinecap: 'round' } }, svg);
+        }
+      });
+      // markers: every point for dotted series, otherwise isolated points + the end
+      segs.forEach(seg => seg.forEach((p, i) => {
+        const isEnd = p[0] === x1;
+        if (s.dots || seg.length === 1 || isEnd) {
+          el('circle', { cx: X(p[0]), cy: Y(p[1]), r: isEnd ? 4.5 : 3.5, style: { fill: s.color, stroke: 'var(--surface)', strokeWidth: 2 } }, svg);
+        }
+      }));
+      const last = s.get(x1);
+      if (showEnd && last != null) ends.push({ s, y: Y(last), v: last });
+    });
+
+    // end labels, spread apart with leader lines when they would collide
+    if (ends.length) {
+      ends.sort((a, b) => a.y - b.y);
+      const gap = 32;
+      const pos = ends.map(e => e.y);
+      for (let i = 1; i < pos.length; i++) if (pos[i] - pos[i - 1] < gap) pos[i] = pos[i - 1] + gap;
+      const over = pos[pos.length - 1] + 14 - (m.t + ih);
+      if (over > 0) for (let i = pos.length - 1; i >= 0; i--) { pos[i] -= over; if (i > 0 && pos[i] - pos[i - 1] >= gap) break; }
+      ends.forEach((e, i) => {
+        const lx = X(x1) + 14;
+        if (Math.abs(pos[i] - e.y) > 3) {
+          el('path', { d: `M${X(x1) + 6},${e.y}L${lx - 4},${pos[i] - 4}`, style: { fill: 'none', stroke: 'var(--ink-2)', strokeWidth: 1 } }, svg);
+        }
+        el('text', { x: lx, y: pos[i] - 4, class: 'lbl-strong', text: o.endValue ? o.endValue(e.s, e.v) : eur(e.v) }, svg);
+        el('text', { x: lx, y: pos[i] + 11, class: 'lbl-2', text: e.s.label }, svg);
+      });
+    }
+
+    // crosshair + tooltip
+    const cross = el('line', { y1: m.t, y2: m.t + ih, style: { stroke: 'var(--ink-2)', strokeWidth: 1, display: 'none' } }, svg);
+    const focusDots = o.series.map(s => el('circle', { r: 5, style: { fill: s.color, stroke: 'var(--surface)', strokeWidth: 2, display: 'none' } }, svg));
+    const overlay = el('rect', { x: m.l - 10, y: m.t, width: iw + 20, height: ih, class: 'hit', tabindex: 0, 'aria-label': o.aria + '. Use the arrow keys to step through the years.' }, svg);
+    let idx = years.length - 1;
+    function show(i, evt) {
+      idx = Math.max(0, Math.min(years.length - 1, i));
+      const y = years[idx];
+      cross.setAttribute('x1', X(y)); cross.setAttribute('x2', X(y)); cross.style.display = '';
+      o.series.forEach((s, k) => {
+        const v = s.get(y);
+        if (v == null) { focusDots[k].style.display = 'none'; return; }
+        focusDots[k].setAttribute('cx', X(y)); focusDots[k].setAttribute('cy', Y(v)); focusDots[k].style.display = '';
+      });
+      const rows = o.series.map(s => ({ color: s.color, value: s.get(y) == null ? 'no published figure' : (o.fmtTip ? o.fmtTip(s.get(y), s) : eur(s.get(y))), label: s.label }));
+      showTip(evt, String(y), rows.concat(o.tipExtra ? o.tipExtra(y) : []), o.tipNote ? o.tipNote(y) : '', overlay);
+    }
+    function nearest(evt) {
+      const b = svg.getBoundingClientRect();
+      const px = evt.clientX - b.left;
+      let best = 0, bd = Infinity;
+      years.forEach((y, i) => { const d = Math.abs(X(y) - px); if (d < bd) { bd = d; best = i; } });
+      return best;
+    }
+    overlay.addEventListener('pointermove', e => show(nearest(e), e));
+    overlay.addEventListener('pointerleave', () => { cross.style.display = 'none'; focusDots.forEach(d => d.style.display = 'none'); hideTip(); });
+    overlay.addEventListener('focus', e => show(idx, e));
+    overlay.addEventListener('blur', () => { cross.style.display = 'none'; focusDots.forEach(d => d.style.display = 'none'); hideTip(); });
+    overlay.addEventListener('keydown', e => {
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        e.preventDefault();
+        show(idx + (e.key === 'ArrowRight' ? 1 : -1), { target: overlay, type: 'focus' });
+      }
+    });
+  }
+
+  // ---------- vertical columns (signed values, optional second series below the axis) ----------
+  function columnChart(body, w, o) {
+    const H = o.height || 280;
+    const narrow = w < 560;
+    const m = { t: 22, r: 10, b: 28, l: o.leftPad || 54 };
+    const iw = w - m.l - m.r, ih = H - m.t - m.b;
+    const cats = o.cats;
+    const vals = [];
+    cats.forEach(c => c.bars.forEach(b => { if (b.v != null) vals.push(b.v); }));
+    const sc = yScale(Math.min(0, ...vals), Math.max(0, ...vals), narrow ? 4 : 5);
+    const Y = v => m.t + ih - (v - sc.lo) / (sc.hi - sc.lo) * ih;
+    const band = iw / cats.length;
+    const bw = Math.max(4, Math.min(24, band - 4));
+    const svg = el('svg', { width: w, height: H, viewBox: `0 0 ${w} ${H}`, role: 'img', 'aria-label': o.aria }, body);
+
+    // annotation bands
+    (o.bands || []).forEach(b => {
+      const xa = m.l + b.from * band, xb = m.l + (b.to + 1) * band;
+      el('rect', { x: xa, y: m.t - 18, width: xb - xa, height: ih + 18, style: { fill: 'var(--band)' } }, svg);
+      el('text', { x: xa + 6, y: m.t - 5, class: 'lbl-2', text: (xb - xa) > textWidth(b.label, 12) + 10 ? b.label : (b.short || '') }, svg);
+    });
+    sc.ticks.forEach(v => {
+      el('line', { x1: m.l, x2: m.l + iw, y1: Y(v), y2: Y(v), style: { stroke: v === 0 ? 'var(--axis)' : 'var(--grid)', strokeWidth: 1 } }, svg);
+      el('text', { x: m.l - 8, y: Y(v) + 4, 'text-anchor': 'end', class: 'tick', text: (o.fmtTick || tickEur)(v, sc.step, sc.hi) }, svg);
+    });
+    const labelEvery = Math.ceil((o.xLabelW || 34) / band);
+    cats.forEach((c, i) => {
+      const cx = m.l + band * i + band / 2;
+      if ((cats.length - 1 - i) % labelEvery === 0) {
+        el('text', { x: cx, y: H - 8, 'text-anchor': 'middle', class: 'tick', text: c.label }, svg);
+      }
+      const wash = el('rect', { x: m.l + band * i, y: m.t, width: band, height: ih, style: { fill: 'var(--wash)', opacity: 0 } }, svg);
+      c.bars.forEach(b => {
+        if (b.v == null) return;
+        el('path', { d: vBar(cx - bw / 2, Y(0), Y(b.v), bw), style: { fill: b.color, fillOpacity: b.faint ? 0.45 : 1 } }, svg);
+        if (b.label) {
+          const above = b.v >= 0;
+          el('text', { x: cx, y: above ? Y(b.v) - 6 : Y(b.v) + 15, 'text-anchor': 'middle', class: 'lbl', text: b.label }, svg);
+        }
+      });
+      const hit = el('rect', { x: m.l + band * i, y: m.t, width: band, height: ih, class: 'hit', tabindex: 0, 'aria-label': c.aria || c.label }, svg);
+      const on = e => { wash.style.opacity = 1; showTip(e, c.tipTitle || c.label, c.tip, c.tipNote || '', hit); };
+      const off = () => { wash.style.opacity = 0; hideTip(); };
+      hit.addEventListener('pointermove', on);
+      hit.addEventListener('pointerleave', off);
+      hit.addEventListener('focus', on);
+      hit.addEventListener('blur', off);
+    });
+  }
+
+  // ---------- ranked horizontal bars ----------
+  function barList(body, w, o) {
+    const narrow = w < 520;
+    const rowH = narrow ? 40 : 28, bh = 16;
+    const labelW = narrow ? 0 : (o.labelW || 180);
+    const valW = Math.max(...o.items.map(it => textWidth(it.valueText, 12.5))) + 10;
+    const m = { t: 4, r: valW, b: 4, l: labelW };
+    const H = m.t + m.b + rowH * o.items.length;
+    const iw = w - m.l - m.r;
+    const max = Math.max(...o.items.map(it => it.value));
+    const X = v => m.l + v / max * iw;
+    const svg = el('svg', { width: w, height: H, viewBox: `0 0 ${w} ${H}`, role: 'img', 'aria-label': o.aria }, body);
+    el('line', { x1: m.l, x2: m.l, y1: 0, y2: H, style: { stroke: 'var(--axis)', strokeWidth: 1 } }, svg);
+    o.items.forEach((it, i) => {
+      const y0 = m.t + i * rowH;
+      const by = narrow ? y0 + 20 : y0 + (rowH - bh) / 2;
+      const wash = el('rect', { x: 0, y: y0, width: w, height: rowH, style: { fill: 'var(--wash)', opacity: 0 } }, svg);
+      if (narrow) el('text', { x: m.l + 2, y: y0 + 13, class: 'lbl', text: it.label }, svg);
+      else el('text', { x: m.l - 10, y: by + bh / 2 + 4, 'text-anchor': 'end', class: 'lbl', text: it.label }, svg);
+      el('path', { d: hBar(m.l, X(it.value), by, bh), style: { fill: it.color } }, svg);
+      el('text', { x: X(it.value) + 6, y: by + bh / 2 + 4, class: 'lbl', text: it.valueText }, svg);
+      const hit = el('rect', { x: 0, y: y0, width: w, height: rowH, class: 'hit', tabindex: 0, 'aria-label': it.label + ': ' + it.valueText }, svg);
+      const on = e => { wash.style.opacity = 1; showTip(e, it.label, it.tip, it.tipNote || '', hit); };
+      const off = () => { wash.style.opacity = 0; hideTip(); };
+      hit.addEventListener('pointermove', on);
+      hit.addEventListener('pointerleave', off);
+      hit.addEventListener('focus', on);
+      hit.addEventListener('blur', off);
+    });
+  }
+
+  // =====================================================================
+  // Headline numbers
+  // =====================================================================
+  const Y1 = 2025;
+  const debt = val('bank_debt', Y1), debt22 = val('bank_debt', 2022), peak = val('bank_debt', 2013);
+  const flats = val('flats_managed', Y1);
+  const res = val('net_result', Y1), acc = val('accumulated_loss', Y1);
+  const intr = val('interest_expense', Y1), intr22 = val('interest_expense', 2022);
+  document.getElementById('hero-debt').textContent = eur(debt);
+  document.getElementById('hero-note').textContent =
+    `Above the 2013 peak of ${eur(peak)}. Up ${eur(debt - debt22)} (${pct(debt / debt22 - 1)}) since 2022.`;
+  document.getElementById('t-flats').textContent = f0.format(flats);
+  const kpis = document.getElementById('kpis');
+  function tile(parent, label, value, delta) {
+    const t = h('div', { class: 'tile' }, parent);
+    h('p', { class: 'label', text: label }, t);
+    h('p', { class: 'value', text: value }, t);
+    if (delta) h('p', { class: 'delta', text: delta }, t);
+  }
+  const lossYears = range(2010, Y1).reverse();
+  let streak = 0; for (const y of lossYears) { if (val('net_result', y) < 0) streak++; else break; }
+  tile(kpis, 'Result 2025', eur(res), `A loss for the ${streak === 3 ? 'third' : streak + 'th'} year in a row`);
+  tile(kpis, 'Accumulated loss', eur(acc), `Passed €1bn in 2025 (2022: ${eur(val('accumulated_loss', 2022))})`);
+  tile(kpis, 'Interest paid 2025', eur(intr), `${pct(intr / intr22 - 1)} since 2022`);
+  tile(kpis, 'Bank debt per flat', '€' + f0.format(Math.round(debt * 1e6 / flats / 100) * 100), `${f0.format(flats)} flats managed`);
+
+  // per-flat-per-month tiles
+  const items = D.items2025;
+  const income25 = Object.keys(items).filter(k => k.startsWith('income2025')).reduce((a, k) => a + items[k].value, 0);
+  const cost25 = Object.keys(items).filter(k => k.startsWith('cost2025')).reduce((a, k) => a + items[k].value, 0);
+  const perFlatMonth = m => m * 1e6 / flats / 12;
+  const pf = document.getElementById('per-flat');
+  tile(pf, 'Income per flat per month, 2025', '€' + f0.format(perFlatMonth(income25)), `${eur(income25)} in total`);
+  tile(pf, 'Costs per flat per month, 2025', '€' + f0.format(perFlatMonth(cost25)), `${eur(cost25)} in total`);
+  const gapPf = perFlatMonth(cost25 - income25), intPf = perFlatMonth(intr);
+  tile(pf, 'Loss per flat per month', MINUS + '€' + f0.format(gapPf), 'The 2025 loss spread over all flats');
+  tile(pf, 'Interest per flat per month', '€' + f0.format(intPf), Math.abs(intPf - gapPf) < 3 ? 'About as large as the loss' : 'Interest on bank and other loans');
+
+  // =====================================================================
+  // 1 · Debt
+  // =====================================================================
+  const yrsDebt = range(2010, Y1);
+  const srcNote = (m, y) => { const r = rec(m, y); return r ? r.src + (r.note ? ' – ' + r.note : '') : ''; };
+  figure({
+    id: 'debt',
+    title: 'Bank debt and all liabilities, 2010–2025',
+    sub: 'End of year, nominal euros. Gaps are years without published accounts.',
+    legend: [{ type: 'line', color: 'var(--debt)', label: 'Bank debt' }, { type: 'line', color: 'var(--muted)', label: 'All liabilities' }],
+    note: 'Source: audited annual accounts of Stadt Wien – Wiener Wohnen (see Sources). No figures were published for 2014, 2015 or 2018.',
+    draw: (body, w) => lineChart(body, w, {
+      years: yrsDebt, height: 320, yMin: 0, endLabels: true, rightPad: 120,
+      aria: 'Line chart of Wiener Wohnen bank debt and total liabilities 2010 to 2025',
+      fmtTick: tickEur,
+      series: [
+        { label: 'All liabilities', color: 'var(--muted)', get: y => val('total_liabilities', y) },
+        { label: 'Bank debt', color: 'var(--debt)', dots: true, get: y => val('bank_debt', y) },
+      ],
+      tipExtra: y => {
+        const nl = val('new_bank_loans', y), rp = val('bank_repayments', y);
+        return nl == null ? [] : [{ value: eur(nl), label: 'new bank loans' }, { value: eur(rp), label: 'repaid' }];
+      },
+    }),
+    table: () => ({
+      head: ['Year', 'Bank debt (€M)', 'All liabilities (€M)', 'Source'],
+      rows: yrsDebt.map(y => [String(y), eurTable(val('bank_debt', y)), eurTable(val('total_liabilities', y)), rec('bank_debt', y) ? rec('bank_debt', y).src : 'no published accounts']),
+    }),
+  });
+
+  const yrsFlow = range(2019, Y1);
+  figure({
+    id: 'flows',
+    title: 'New bank loans vs repayments',
+    sub: 'Cash borrowed from and repaid to banks per year',
+    legend: [{ type: 'rect', color: 'var(--debt)', label: 'New bank loans' }, { type: 'rect', color: 'var(--muted)', label: 'Repaid' }],
+    note: 'Source: cash-flow statements (Geldflussrechnung) in the annual accounts.',
+    draw: (body, w) => columnChart(body, w, {
+      height: 280, aria: 'Columns of new bank loans above and repayments below the axis, 2019 to 2025',
+      cats: yrsFlow.map(y => {
+        const nl = val('new_bank_loans', y), rp = val('bank_repayments', y);
+        return {
+          label: String(y),
+          bars: [
+            { v: nl, color: 'var(--debt)', label: (y === Y1 || y === 2023) ? eur(nl) : '' },
+            { v: -rp, color: 'var(--muted)', label: y === Y1 ? eur(-rp) : '' },
+          ],
+          tip: [
+            { color: 'var(--debt)', value: eur(nl), label: 'new bank loans' },
+            { color: 'var(--muted)', value: eur(rp), label: 'repaid' },
+            { value: eur(nl - rp, true), label: 'net change' },
+          ],
+        };
+      }),
+    }),
+    table: () => ({
+      head: ['Year', 'New loans (€M)', 'Repaid (€M)', 'Net (€M)'],
+      rows: yrsFlow.map(y => [String(y), eurTable(val('new_bank_loans', y)), eurTable(val('bank_repayments', y)), eurTable(val('new_bank_loans', y) - val('bank_repayments', y))]),
+    }),
+  });
+
+  const lenders = D.lenders.slice().sort((a, b) => b[1] - a[1]);
+  const lenderTotal = lenders.reduce((a, l) => a + l[1], 0);
+  figure({
+    id: 'lenders',
+    title: 'Who lends to Wiener Wohnen',
+    sub: `Bank debt by lender, end of 2025 (total ${eur(lenderTotal)})`,
+    note: `“Schuldschein” = promissory-note loan. Fixed-rate share of all loans: ${f1.format(D.fixedRate['2025'])}% (2024: ${f1.format(D.fixedRate['2024'])}%).`,
+    draw: (body, w) => barList(body, w, {
+      labelW: 200, aria: 'Ranked bars of bank debt by lender at the end of 2025',
+      items: lenders.map(([name, v]) => ({
+        label: name, value: v, color: 'var(--debt)', valueText: eur(v),
+        tip: [{ color: 'var(--debt)', value: eur(v), label: f1.format(v / lenderTotal * 100) + '% of bank debt' }],
+      })),
+    }),
+    table: () => ({
+      head: ['Lender', '€M', 'Share'],
+      rows: lenders.map(([n, v]) => [n, eurTable(v), f1.format(v / lenderTotal * 100) + '%']),
+    }),
+  });
+
+  // =====================================================================
+  // 2 · Results
+  // =====================================================================
+  const yrsRes = range(2010, Y1);
+  const labelRes = new Set([2012, 2022, 2023, Y1]);
+  figure({
+    id: 'result',
+    title: 'Annual result',
+    sub: 'Surplus or loss after tax, per year',
+    legend: [{ type: 'rect', color: 'var(--gain)', label: 'Surplus' }, { type: 'rect', color: 'var(--loss)', label: 'Loss' }, { type: 'rect', color: 'var(--ink-2)', opacity: 0.45, label: 'Derived (lighter)' }],
+    note: '2014, 2015 and 2018 are derived from the change in the accumulated loss.',
+    draw: (body, w) => columnChart(body, w, {
+      height: 290, aria: 'Columns of the annual result 2010 to 2025, surpluses above and losses below zero',
+      cats: yrsRes.map(y => {
+        const r = rec('net_result', y);
+        const v = r ? r.v : null;
+        const derived = r && /derived/.test(r.note || '');
+        return {
+          label: String(y),
+          bars: [{ v, color: v >= 0 ? 'var(--gain)' : 'var(--loss)', faint: derived, label: labelRes.has(y) ? eur(v, true) : '' }],
+          tip: [{ color: v >= 0 ? 'var(--gain)' : 'var(--loss)', value: eur(v, true), label: v >= 0 ? 'surplus' : 'loss' }],
+          tipNote: r && r.note ? r.note : '',
+        };
+      }),
+    }),
+    table: () => ({
+      head: ['Year', 'Result (€M)', 'Note'], noteCol: 2,
+      rows: yrsRes.map(y => [String(y), eurTable(val('net_result', y)), (rec('net_result', y) || {}).note || '']),
+    }),
+  });
+
+  const yrsAcc = range(2009, Y1);
+  figure({
+    id: 'accloss',
+    title: 'Accumulated loss (Bilanzverlust)',
+    sub: 'Losses carried forward on the balance sheet, end of year',
+    legend: [{ type: 'line', color: 'var(--loss)', label: 'Accumulated loss' }, { type: 'dash', label: '€1bn mark' }],
+    note: 'It is offset in equity by the €6.7bn capital reserve, mostly the buildings the city contributed.',
+    draw: (body, w) => lineChart(body, w, {
+      years: yrsAcc, height: 290, yMin: 0, endLabels: true, rightPad: 88,
+      aria: 'Area chart of the accumulated loss 2009 to 2025',
+      fmtTick: tickEur, refs: [{ v: 1000, label: '€1bn' }],
+      series: [{ label: 'accumulated', color: 'var(--loss)', area: true, get: y => val('accumulated_loss', y) }],
+      endValue: (s, v) => eur(v),
+    }),
+    table: () => ({
+      head: ['Year', 'Accumulated loss (€M)', 'Source'],
+      rows: yrsAcc.map(y => [String(y), eurTable(val('accumulated_loss', y)), (rec('accumulated_loss', y) || {}).src || '']),
+    }),
+  });
+
+  // =====================================================================
+  // 3 · Costs
+  // =====================================================================
+  const yrsIdx = range(2019, Y1);
+  const base = { rev: val('revenue', 2019), build: buildSpend(2019), int: val('interest_expense', 2019) };
+  const idxSeries = [
+    { key: 'build', label: 'Spending on buildings', color: 'var(--build)', raw: buildSpend },
+    { key: 'int', label: 'Interest', color: 'var(--debt)', raw: y => val('interest_expense', y) },
+    { key: 'rev', label: 'Revenue', color: 'var(--rev)', raw: y => val('revenue', y) },
+  ];
+  idxSeries.forEach(s => { s.get = y => { const r = s.raw(y); return r == null ? null : r / base[s.key] * 100; }; });
+  figure({
+    id: 'index',
+    title: 'Spending on the buildings vs revenue and interest',
+    sub: 'Index, 2019 = 100',
+    legend: idxSeries.map(s => ({ type: 'line', color: s.color, label: s.label })).concat([{ type: 'dash', label: '2019 level' }]),
+    note: 'Spending on buildings = running maintenance + vacant-flat refurbishment + capital investment. From 2024 it includes €42.5M moved in from another cost line.',
+    draw: (body, w) => lineChart(body, w, {
+      years: yrsIdx, height: 300, endLabels: true, rightPad: 140,
+      aria: 'Indexed lines of spending on buildings, interest and revenue, 2019 equals 100',
+      fmtTick: v => f0.format(v), refs: [{ v: 100, label: '2019 = 100', anchor: 'end' }],
+      series: idxSeries, yMin: 80,
+      endValue: (s, v) => pct(v / 100 - 1),
+      fmtTip: (v, s) => eur(v / 100 * base[s.key]) + ' · ' + f0.format(v),
+      tipExtra: y => [
+        { value: eur(val('maint_building', y)), label: '· running maintenance' },
+        { value: eur(val('maint_vacant', y)), label: '· vacant flats' },
+        { value: eur(val('capex', y)), label: '· capital investment' },
+      ],
+    }),
+    table: () => ({
+      head: ['Year', 'Running maint. (€M)', 'Vacant flats (€M)', 'Investment (€M)', 'Buildings total (€M)', 'Revenue (€M)', 'Interest (€M)'],
+      rows: yrsIdx.map(y => [String(y), eurTable(val('maint_building', y)), eurTable(val('maint_vacant', y)), eurTable(val('capex', y)), eurTable(buildSpend(y)), eurTable(val('revenue', y)), eurTable(val('interest_expense', y))]),
+    }),
+  });
+
+  const costDefs = [
+    ['cost2025_operating', 'Operating costs (passed on)', 'var(--muted)'],
+    ['cost2025_vacant', 'Vacant-flat refurbishment', 'var(--build)'],
+    ['cost2025_building', 'Running maintenance', 'var(--build)'],
+    ['cost2025_other_opex', 'Other operating expenses', 'var(--muted)'],
+    ['cost2025_depreciation', 'Depreciation', 'var(--muted)'],
+    ['cost2025_staff', 'Staff', 'var(--muted)'],
+    ['cost2025_other_services', 'Other services (lifts, heat, …)', 'var(--muted)'],
+    ['cost2025_interest', 'Interest', 'var(--debt)'],
+  ].map(([k, label, color]) => ({ k, label, color, v: items[k].value, de: items[k].label }))
+    .sort((a, b) => b.v - a.v);
+  figure({
+    id: 'costs2025',
+    title: 'Where the money went in 2025',
+    sub: `Expenses ${eur(cost25)} vs income ${eur(income25)}`,
+    legend: [{ type: 'rect', color: 'var(--build)', label: 'Upkeep of the buildings' }, { type: 'rect', color: 'var(--debt)', label: 'Cost of debt' }, { type: 'rect', color: 'var(--muted)', label: 'Other' }],
+    note: 'Operating costs (water, waste, caretaking, …) are charged on to tenants. Depreciation is a non-cash cost. Capital investment is not an expense and is not in this list.',
+    draw: (body, w) => barList(body, w, {
+      labelW: 205, aria: 'Ranked bars of Wiener Wohnen expenses in 2025',
+      items: costDefs.map(c => ({
+        label: c.label, value: c.v, color: c.color, valueText: eur(c.v),
+        tip: [{ color: c.color, value: eur(c.v), label: 'in 2025' }, { value: '€' + f1.format(perFlatMonth(c.v)), label: 'per flat per month' }],
+        tipNote: c.de,
+      })),
+    }),
+    table: () => ({
+      head: ['Item', '€M', '€ per flat per month', 'Line item in the accounts'], noteCol: 3,
+      rows: costDefs.map(c => [c.label, eurTable(c.v), f1.format(perFlatMonth(c.v)), c.de]),
+    }),
+  });
+
+  // =====================================================================
+  // 4 · Building stock
+  // =====================================================================
+  const st = D.stock;
+  const known = st.byPeriod.reduce((a, p) => a + p[1], 0);
+  document.getElementById('t-old').textContent = f0.format(st.builtBy1975Share * 100) + '%';
+  document.getElementById('t-median').textContent = String(st.medianYear);
+  document.getElementById('t-naive').textContent = f0.format(st.naiveFlats);
+  document.getElementById('t-estates').textContent = f0.format(st.estates);
+  document.getElementById('t-flats2').textContent = f0.format(st.flats);
+  const periods = st.byPeriod.map(([start, v]) => ({ start, v, label: start < 1920 ? '<1920' : String(start), long: start < 1920 ? 'Before 1920' : `${start}–${start + 4}` }));
+  const iRed0 = periods.findIndex(p => p.start === 1920), iRed1 = periods.findIndex(p => p.start === 1930);
+  const iPost0 = periods.findIndex(p => p.start === 1950), iPost1 = periods.findIndex(p => p.start === 1975);
+  figure({
+    id: 'age',
+    title: 'Flats by construction period',
+    sub: `${f0.format(st.flats)} flats in ${f0.format(st.estates)} estates, by 5-year period`,
+    note: 'Source: data.wien.gv.at, Gemeindebauten layer, each estate counted once. Built since 2019 (Gemeindebau NEU) not included.',
+    draw: (body, w) => columnChart(body, w, {
+      height: 300, xLabelW: 40, aria: 'Columns of Gemeindebau flats by 5-year construction period',
+      fmtTick: v => v >= 1000 ? f0.format(v / 1000) + 'K' : f0.format(v),
+      bands: [
+        { from: iRed0, to: iRed1, label: 'Red Vienna', short: 'Red V.' },
+        { from: iPost0, to: iPost1, label: 'Post-war expansion', short: 'Post-war' },
+      ],
+      cats: periods.map(p => ({
+        label: p.label,
+        bars: [{ v: p.v, color: 'var(--build)', label: '' }],
+        tip: [{ color: 'var(--build)', value: f0.format(p.v) + ' flats', label: f1.format(p.v / known * 100) + '% of all' }],
+        tipTitle: p.long,
+      })),
+    }),
+    table: () => ({
+      head: ['Built', 'Flats', 'Share'],
+      rows: periods.map(p => [p.long, f0.format(p.v), f1.format(p.v / known * 100) + '%']),
+    }),
+  });
+
+  const dist = st.byDistrict.slice().sort((a, b) => b[1] - a[1]);
+  figure({
+    id: 'district',
+    title: 'Flats by district',
+    sub: 'Gemeindebau flats per Bezirk',
+    note: 'Source: data.wien.gv.at, Gemeindebauten layer, each estate counted once.',
+    draw: (body, w) => barList(body, w, {
+      labelW: 190, aria: 'Ranked bars of Gemeindebau flats per district',
+      items: dist.map(([b, v, n]) => ({
+        label: `${b}. ${DISTRICTS[b]}`, value: v, color: 'var(--build)', valueText: f0.format(v),
+        tip: [{ color: 'var(--build)', value: f0.format(v) + ' flats', label: `in ${n} estates` }, { value: f1.format(v / st.flats * 100) + '%', label: 'of all flats' }],
+      })),
+    }),
+    table: () => ({
+      head: ['District', 'Flats', 'Estates'],
+      rows: dist.map(([b, v, n]) => [`${b}. ${DISTRICTS[b]}`, f0.format(v), f0.format(n)]),
+    }),
+  });
+
+  // ---------- sources ----------
+  const ol = document.getElementById('sources');
+  D.sources.forEach(s => {
+    const li = h('li', { id: 'src-' + s.id }, ol);
+    h('span', { class: 'id', text: s.id }, li);
+    const a = h('a', { text: s.title }, li);
+    a.href = s.url;
+    a.rel = 'noopener';
+  });
+
+  // ---------- theme toggle ----------
+  const root = document.documentElement;
+  const btn = document.getElementById('theme-toggle');
+  const isDark = () => (root.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark';
+  const setLabel = () => { btn.textContent = isDark() ? 'Light mode' : 'Dark mode'; };
+  try { const saved = localStorage.getItem('gb-theme'); if (saved) root.dataset.theme = saved; } catch (e) { /* storage blocked */ }
+  setLabel();
+  btn.addEventListener('click', () => {
+    root.dataset.theme = isDark() ? 'light' : 'dark';
+    try { localStorage.setItem('gb-theme', root.dataset.theme); } catch (e) { /* storage blocked */ }
+    setLabel();
+  });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', setLabel);
+})();
+</script>
+</body>
+</html>
